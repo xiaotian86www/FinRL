@@ -135,6 +135,7 @@ class StockTradingEnvCashpenalty(gym.Env):
         options=None,
     ):
         self.seed(seed)
+        super().reset(seed=seed)
         self.sum_trades = 0
         if self.random_start:
             starting_point = random.choice(range(int(len(self.dates) * 0.5)))

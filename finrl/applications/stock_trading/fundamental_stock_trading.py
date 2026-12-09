@@ -326,13 +326,13 @@ def main():
     print(len(train_data))
     print(len(trade_data))
 
-    import gym
+    import gymnasium as gym
     import matplotlib
     import matplotlib.pyplot as plt
     import numpy as np
     import pandas as pd
-    from gym import spaces
-    from gym.utils import seeding
+    from gymnasium import spaces
+    from gymnasium.utils import seeding
     from stable_baselines3.common.vec_env import DummyVecEnv
 
     matplotlib.use("Agg")
@@ -342,7 +342,7 @@ def main():
     class StockTradingEnv(gym.Env):
         """A stock trading environment for OpenAI gym"""
 
-        metadata = {"render.modes": ["human"]}
+        metadata = {"render_modes": ["human"], "render_fps": 4}
 
         def __init__(
             self,
@@ -599,7 +599,7 @@ def main():
                 # logger.record("environment/total_cost", self.cost)
                 # logger.record("environment/total_trades", self.trades)
 
-                return self.state, self.reward, self.terminal, {}
+                return self.state, float(self.reward), self.terminal, False, {}
 
             else:
                 actions = (
@@ -657,11 +657,12 @@ def main():
                 self.date_memory.append(self._get_date())
                 self.reward = end_total_asset - begin_total_asset
                 self.rewards_memory.append(self.reward)
-                self.reward = self.reward * self.reward_scaling
+                self.reward = float(self.reward * self.reward_scaling)
 
-            return self.state, self.reward, self.terminal, {}
+            return self.state, float(self.reward), self.terminal, False, {}
 
-        def reset(self):
+        def reset(self, *, seed=None, options=None):
+            super().reset(seed=seed)
             # initiate state
             self.state = self._initiate_state()
 
@@ -691,9 +692,9 @@ def main():
 
             self.episode += 1
 
-            return self.state
+            return self.state, {}
 
-        def render(self, mode="human", close=False):
+        def render(self):
             return self.state
 
         def _initiate_state(self):

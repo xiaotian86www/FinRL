@@ -1,9 +1,9 @@
-alpaca-py
+alpaca-py>=0.45,<0.46
 ccxt>=1.66.32
-elegantrl
+elegantrl @ git+https://github.com/AI4Finance-Foundation/ElegantRL.git
 
 gputil
-gymnasium
+gymnasium>=1.0,<2.0
 importlib-metadata>=6.0,<=8.5.0
 jqdatasdk
 

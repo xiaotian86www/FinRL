@@ -4,28 +4,59 @@ from __future__ import annotations
 
 import math
 
-import gym
+import gymnasium as gym
 import matplotlib
 import numpy as np
 import pandas as pd
-from gym import spaces
-from gym.utils import seeding
+from gymnasium import spaces
 
 matplotlib.use("Agg")
 import matplotlib.pyplot as plt
 from stable_baselines3.common.vec_env import DummyVecEnv
 from pathlib import Path
 
-try:
-    import quantstats as qs
-except ModuleNotFoundError:
-    raise ModuleNotFoundError(
-        """QuantStats module not found, environment can't plot results and calculate indicadors.
-        This module is not installed with FinRL. Install by running one of the options:
-        pip install quantstats --upgrade --no-cache-dir
-        conda install -c ranaroussi quantstats
-        """
+
+def _max_drawdown(portfolio_values) -> float:
+    """Maximum drawdown of a portfolio value series, as a negative ratio."""
+    values = np.asarray(portfolio_values, dtype=float)
+    values = values[np.isfinite(values)]
+    if values.size == 0:
+        return 0.0
+    running_max = np.maximum.accumulate(values)
+    running_max[running_max == 0] = 1.0
+    return float(np.min(values / running_max - 1.0))
+
+
+def _sharpe_ratio(returns, periods_per_year: int = 252) -> float:
+    """Annualized Sharpe ratio of a period-return series (risk-free rate 0)."""
+    values = np.asarray(returns, dtype=float)
+    values = values[np.isfinite(values)]
+    if values.size < 2:
+        return 0.0
+    std = values.std(ddof=1)
+    if std == 0:
+        return 0.0
+    return float(values.mean() / std * np.sqrt(periods_per_year))
+
+
+def _plot_summary(metrics_df: pd.DataFrame, path: Path) -> None:
+    """Save portfolio value and drawdown panels to the given path."""
+    values = metrics_df["portfolio_values"].astype(float)
+    running_max = values.cummax().replace(0, 1.0)
+    drawdown = values / running_max - 1.0
+
+    fig, (ax_value, ax_drawdown) = plt.subplots(2, 1, figsize=(10, 7), sharex=True)
+    ax_value.plot(values.index, values.values, color="tab:red")
+    ax_value.set_title("Portfolio Value")
+    ax_value.set_ylabel("Value")
+    ax_drawdown.fill_between(
+        drawdown.index, drawdown.values, 0.0, color="tab:blue", alpha=0.4
     )
+    ax_drawdown.set_title("Drawdown")
+    ax_drawdown.set_ylabel("Drawdown")
+    fig.tight_layout()
+    fig.savefig(path)
+    plt.close(fig)
 
 
 class PortfolioOptimizationEnv(gym.Env):
@@ -68,7 +99,7 @@ class PortfolioOptimizationEnv(gym.Env):
         portfolio_size: Number of stocks in the portfolio.
     """
 
-    metadata = {"render.modes": ["human"]}
+    metadata = {"render_modes": ["human"], "render_fps": 4}
 
     def __init__(
         self,
@@ -88,7 +119,6 @@ class PortfolioOptimizationEnv(gym.Env):
         tics_in_portfolio="all",
         time_window=1,
         cwd="./",
-        new_gym_api=False,
     ):
         """Initializes environment's instance.
 
@@ -120,8 +150,6 @@ class PortfolioOptimizationEnv(gym.Env):
                 portfolio. If "all", all tickers of input data are considered.
             time_window: Size of time window.
             cwd: Local repository in which resulting graphs will be saved.
-            new_gym_api: If True, the environment will use the new gym api standard for
-                step and reset methods.
         """
         self._time_window = time_window
         self._time_index = time_window - 1
@@ -137,7 +165,6 @@ class PortfolioOptimizationEnv(gym.Env):
         self._features = features
         self._valuation_feature = valuation_feature
         self._cwd = Path(cwd)
-        self._new_gym_api = new_gym_api
 
         # results file
         self._results_file = self._cwd / "results" / "rl"
@@ -211,9 +238,7 @@ class PortfolioOptimizationEnv(gym.Env):
             through the attribute "observation_space".
 
         Returns:
-            If "new_gym_api" is set to True, the following tuple is returned:
-            (state, reward, terminal, truncated, info). If it's set to False,
-            the following tuple is returned: (state, reward, terminal, info).
+            A tuple (state, reward, terminal, truncated, info).
 
             state: Next simulation state.
             reward: Reward related to the last performed action.
@@ -266,21 +291,15 @@ class PortfolioOptimizationEnv(gym.Env):
             )
             print(
                 "Maximum DrawDown: {}".format(
-                    qs.stats.max_drawdown(metrics_df["portfolio_values"])
+                    _max_drawdown(metrics_df["portfolio_values"])
                 )
             )
-            print("Sharpe ratio: {}".format(qs.stats.sharpe(metrics_df["returns"])))
+            print("Sharpe ratio: {}".format(_sharpe_ratio(metrics_df["returns"])))
             print("=================================")
 
-            qs.plots.snapshot(
-                metrics_df["returns"],
-                show=False,
-                savefig=self._results_file / "portfolio_summary.png",
-            )
+            _plot_summary(metrics_df, self._results_file / "portfolio_summary.png")
 
-            if self._new_gym_api:
-                return self._state, self._reward, self._terminal, False, self._info
-            return self._state, self._reward, self._terminal, self._info
+            return self._state, self._reward, self._terminal, False, self._info
 
         else:
             # transform action to numpy array (if it's a list)
@@ -362,13 +381,11 @@ class PortfolioOptimizationEnv(gym.Env):
 
             # Define portfolio return
             self._reward = portfolio_reward
-            self._reward = self._reward * self._reward_scaling
+            self._reward = float(self._reward * self._reward_scaling)
 
-        if self._new_gym_api:
-            return self._state, self._reward, self._terminal, False, self._info
-        return self._state, self._reward, self._terminal, self._info
+        return self._state, self._reward, self._terminal, False, self._info
 
-    def reset(self):
+    def reset(self, *, seed=None, options=None):
         """Resets the environment and returns it to its initial state (the
         fist date of the dataframe).
 
@@ -379,13 +396,13 @@ class PortfolioOptimizationEnv(gym.Env):
             state through the attribute "observation_space".
 
         Returns:
-            If "new_gym_api" is set to True, the following tuple is returned:
-            (state, info). If it's set to False, only the initial state is
-            returned.
+            A tuple (state, info).
 
             state: Initial state.
             info: Initial state info.
         """
+        super().reset(seed=seed)
+
         # time_index must start a little bit in the future to implement lookback
         self._time_index = self._time_window - 1
         self._reset_memory()
@@ -396,9 +413,7 @@ class PortfolioOptimizationEnv(gym.Env):
         self._portfolio_value = self._initial_amount
         self._terminal = False
 
-        if self._new_gym_api:
-            return self._state, self._info
-        return self._state
+        return self._state, self._info
 
     def _get_state_and_info_from_time_index(self, time_index):
         """Gets state and information given a time index. It also updates "data"
@@ -466,7 +481,7 @@ class PortfolioOptimizationEnv(gym.Env):
         }
         return self._standardize_state(state), info
 
-    def render(self, mode="human"):
+    def render(self):
         """Renders the environment.
 
         Returns:
@@ -631,19 +646,6 @@ class PortfolioOptimizationEnv(gym.Env):
             .reset_index(drop=True)
         )
         return df_temporal_variation
-
-    def _seed(self, seed=None):
-        """Seeds the sources of randomness of this environment to guarantee
-        reproducibility.
-
-        Args:
-            seed: Seed value to be applied.
-
-        Returns:
-            Seed value applied.
-        """
-        self.np_random, seed = seeding.np_random(seed)
-        return [seed]
 
     def get_sb_env(self, env_number=1):
         """Generates an environment compatible with Stable Baselines 3. The

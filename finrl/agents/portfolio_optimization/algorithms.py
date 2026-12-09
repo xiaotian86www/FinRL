@@ -102,7 +102,7 @@ class PolicyGradient:
             episodes: Number of episodes to simulate.
         """
         for i in tqdm(range(1, episodes + 1)):
-            obs = self.train_env.reset()  # observation
+            obs, _ = self.train_env.reset()  # observation
             self.train_pvm.reset()  # reset portfolio vector memory
             done = False
 
@@ -117,7 +117,10 @@ class PolicyGradient:
                 self.train_pvm.add(action)
 
                 # run simulation step
-                next_obs, reward, done, info = self.train_env.step(action)
+                next_obs, reward, terminated, truncated, info = (
+                    self.train_env.step(action)
+                )
+                done = terminated or truncated
 
                 # add experience to replay buffer
                 exp = (obs, last_action, info["price_variation"], info["trf_mu"])
@@ -193,7 +196,7 @@ class PolicyGradient:
         """
         self._setup_test(env, policy, online_training_period, lr, optimizer)
 
-        obs = self.test_env.reset()  # observation
+        obs, _ = self.test_env.reset()  # observation
         self.test_pvm.reset()  # reset portfolio vector memory
         done = False
         steps = 0
@@ -208,7 +211,10 @@ class PolicyGradient:
             self.test_pvm.add(action)
 
             # run simulation step
-            next_obs, reward, done, info = self.test_env.step(action)
+            next_obs, reward, terminated, truncated, info = (
+                self.test_env.step(action)
+            )
+            done = terminated or truncated
 
             # add experience to replay buffer
             exp = (obs, last_action, info["price_variation"], info["trf_mu"])

@@ -1,58 +1,64 @@
-[tool.poetry]
+[project]
 name = "finrl"
-version = "0.3.8"
-
+version = "0.3.8.1"
 description = "FinRL: Financial Reinforcement Learning Framework. Version 0.3.5 notes: stable version, code refactoring, more tutorials, clear documentation"
-authors = ["Hongyang Yang, Xiaoyang Liu"]
-license = "MIT"
-
+authors = [
+    { name = "Hongyang Yang" },
+    { name = "Xiaoyang Liu" },
+]
+license = { text = "MIT" }
 readme = "README.md"
-classifiers=[
-        # Trove classifiers
-        # Full list: https://pypi.python.org/pypi?%3Aaction=list_classifiers
-        "License :: OSI Approved :: MIT License",
-        "Programming Language :: Python",
-        "Programming Language :: Python :: 3",
-        "Programming Language :: Python :: 3.7",
-        "Programming Language :: Python :: 3.8",
-        "Programming Language :: Python :: 3.9",
-        "Programming Language :: Python :: 3.10",
-        "Programming Language :: Python :: 3.11",
-        "Programming Language :: Python :: 3.12",
-        "Programming Language :: Python :: Implementation :: CPython",
-        "Programming Language :: Python :: Implementation :: PyPy",
-    ]
-keywords=["Reinforcement Learning", "Finance"]
-[tool.poetry.urls]
-github = "https://github.com/finrl/finrl-library"
+requires-python = ">=3.10"
+keywords = ["Reinforcement Learning", "Finance"]
+classifiers = [
+    "License :: OSI Approved :: MIT License",
+    "Programming Language :: Python",
+    "Programming Language :: Python :: 3",
+    "Programming Language :: Python :: 3.10",
+    "Programming Language :: Python :: 3.11",
+    "Programming Language :: Python :: 3.12",
+    "Programming Language :: Python :: Implementation :: CPython",
+    "Programming Language :: Python :: Implementation :: PyPy",
+]
+dependencies = [
+    "gymnasium>=1.0,<2.0",
+    "elegantrl @ git+https://github.com/AI4Finance-Foundation/ElegantRL.git",
+    "ccxt>=3,<4",
+    "jqdatasdk>=1,<2",
+    "pyfolio-reloaded>=0.9,<0.10",
+    "pyportfolioopt>=1,<2",
+    "ray[default,tune]>=2,<3",
+    "scikit-learn>=1,<2",
+    "sb3-contrib>=2.0.0a5",
+    "stable-baselines3[extra]>=2.9.0",
+    "stockstats>=0.5,<0.6",
+    "wrds>=3,<4",
+    "yfinance>=0.2,<0.3",
+    "alpaca-py>=0.45,<0.46",
+    "webdriver-manager>=4,<5",
+    "selenium>=4,<5",
+    "pandas-market-calendars>=5,<6",
+]
 
-[tool.poetry.dependencies]
-python = "^3.7"
-elegantrl = {git="https://github.com/AI4Finance-Foundation/ElegantRL.git#egg=elegantrl"}
-ccxt = "^3"
-jqdatasdk = "^1"
-pyfolio-reloaded = "^0.9"
-pyportfolioopt = "^1"
-ray = {extras=["default", "tune"], version = "^2"}
-scikit-learn = "^1"
-sb3-contrib = ">=2.0.0a5"
-stable-baselines3 = {version = ">=2.0.0a5", extras = ["extra"]}
-stockstats = "^0.5"
-wrds = "^3"
-yfinance = "^0.2"
-alpaca-py = "^0.37"
-webdriver-manager = "^4"
-selenium = "^4"
-pandas-market-calendars = "^5"
+[project.urls]
+Homepage = "https://github.com/AI4Finance-Foundation/FinRL"
+Repository = "https://github.com/AI4Finance-Foundation/FinRL"
 
-
-[tool.poetry.group.dev.dependencies]
-black = "^24"
-isort = "^5"
-jupyter = "^1"
-mypy = "^1"
-pandas-stubs = "^2"
+[dependency-groups]
+dev = [
+    "black>=24,<25",
+    "isort>=5,<6",
+    "jupyter>=1,<2",
+    "mypy>=1,<2",
+    "pandas-stubs>=2,<3",
+]
 
 [build-system]
-requires = ["poetry-core"]
-build-backend = "poetry.core.masonry.api"
+requires = ["setuptools>=65.5.0", "wheel"]
+build-backend = "setuptools.build_meta"
+
+[tool.setuptools]
+include-package-data = true
+
+[tool.setuptools.packages.find]
+include = ["finrl*"]

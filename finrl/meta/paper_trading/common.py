@@ -6,7 +6,7 @@ from __future__ import annotations
 import os
 import time
 
-import gym
+import gymnasium as gym
 import numpy as np
 import torch.nn as nn
 from torch import Tensor
@@ -166,7 +166,10 @@ def kwargs_filter(function, kwargs: dict) -> dict:
 
 
 def build_env(env_class=None, env_args=None):
-    if env_class.__module__ == "gym.envs.registration":  # special rule
+    if env_class.__module__ in (
+        "gymnasium.envs.registration",
+        "gym.envs.registration",
+    ):  # special rule
         env = env_class(id=env_args["env_name"])
     else:
         env = env_class(**kwargs_filter(env_class.__init__, env_args.copy()))
@@ -279,12 +282,10 @@ class AgentPPO(AgentBase):
             action, logprob = (t.squeeze(0) for t in get_action(state.unsqueeze(0))[:2])
 
             ary_action = convert(action).detach().cpu().numpy()
-            ary_state, reward, done, _ = env.step(ary_action)
+            ary_state, reward, terminated, truncated, _ = env.step(ary_action)
+            done = terminated or truncated
             if done:
-                obs = env.reset()
-                if isinstance(obs, tuple):
-                    obs = obs[0]
-                ary_state = obs
+                ary_state, _ = env.reset()
 
             states[i] = state
             actions[i] = action
@@ -381,8 +382,7 @@ class AgentPPO(AgentBase):
 
 class PendulumEnv(gym.Wrapper):  # a demo of custom gym env
     def __init__(self):
-        gym.logger.set_level(40)  # Block warning
-        gym_env_name = "Pendulum-v0" if gym.__version__ < "0.18.0" else "Pendulum-v1"
+        gym_env_name = "Pendulum-v1"
         super().__init__(env=gym.make(gym_env_name))
 
         """the necessary env information when you design a custom env"""
@@ -396,18 +396,22 @@ class PendulumEnv(gym.Wrapper):  # a demo of custom gym env
         *,
         seed=None,
         options=None,
-    ) -> np.ndarray:  # reset the agent in env
-        obs = self.env.reset()
-        if isinstance(obs, tuple):
-            obs = obs[0]
-        return obs
+    ) -> (np.ndarray, dict):  # reset the agent in env
+        obs, info = self.env.reset(seed=seed, options=options)
+        return obs, info
 
     def step(
         self, action: np.ndarray
-    ) -> (np.ndarray, float, bool, dict):  # agent interacts in env
+    ) -> (np.ndarray, float, bool, bool, dict):  # agent interacts in env
         # We suggest that adjust action space to (-1, +1) when designing a custom env.
-        state, reward, done, info_dict = self.env.step(action * 2)
-        return state.reshape(self.state_dim), float(reward), done, info_dict
+        state, reward, terminated, truncated, info_dict = self.env.step(action * 2)
+        return (
+            state.reshape(self.state_dim),
+            float(reward),
+            terminated,
+            truncated,
+            info_dict,
+        )
 
 
 def train_agent(args: Config):
@@ -417,9 +421,7 @@ def train_agent(args: Config):
     agent = args.agent_class(
         args.net_dims, args.state_dim, args.action_dim, gpu_id=args.gpu_id, args=args
     )
-    obs = env.reset()
-    if isinstance(obs, tuple):
-        obs = obs[0]
+    obs, _ = env.reset()
     agent.states = obs[np.newaxis, :]
 
     evaluator = Evaluator(
@@ -526,9 +528,7 @@ def get_rewards_and_steps(
     env, actor, if_render: bool = False
 ) -> (float, int):  # cumulative_rewards and episode_steps
     device = next(actor.parameters()).device  # net.parameters() is a Python generator.
-    state = env.reset()
-    if isinstance(state, tuple):
-        state = state[0]
+    state, _ = env.reset()
     episode_steps = 0
     cumulative_returns = 0.0  # sum of rewards in an episode
     for episode_steps in range(12345):
@@ -539,12 +539,12 @@ def get_rewards_and_steps(
         action = (
             tensor_action.detach().cpu().numpy()[0]
         )  # not need detach(), because using torch.no_grad() outside
-        state, reward, done, _ = env.step(action)
+        state, reward, terminated, truncated, _ = env.step(action)
         cumulative_returns += reward
 
         if if_render:
             env.render()
-        if done:
+        if terminated or truncated:
             break
     return cumulative_returns, episode_steps + 1
 
@@ -655,7 +655,7 @@ class DRLAgent:
 
         # test on the testing env
         _torch = torch
-        state = environment.reset()
+        state, _ = environment.reset()
         episode_returns = []  # the cumulative_return / initial_account
         episode_total_assets = [environment.initial_total_asset]
         with _torch.no_grad():
@@ -665,7 +665,7 @@ class DRLAgent:
                 action = (
                     a_tensor.detach().cpu().numpy()[0]
                 )  # not need detach(), because with torch.no_grad() outside
-                state, reward, done, _ = environment.step(action)
+                state, reward, terminated, truncated, _ = environment.step(action)
 
                 total_asset = (
                     environment.amount
@@ -676,7 +676,7 @@ class DRLAgent:
                 episode_total_assets.append(total_asset)
                 episode_return = total_asset / environment.initial_total_asset
                 episode_returns.append(episode_return)
-                if done:
+                if terminated or truncated:
                     break
         print("Test Finished!")
         # return episode total_assets on testing data
@@ -686,8 +686,6 @@ class DRLAgent:
 
 # -----------------------------------------------------------------------------------------------------------------------------------------
 # Train & Test Functions
-
-from finrl.meta.data_processor import DataProcessor
 
 # construct environment
 
@@ -706,6 +704,8 @@ def train(
     **kwargs,
 ):
     # download data
+    from finrl.meta.data_processor import DataProcessor
+
     dp = DataProcessor(data_source, **kwargs)
     data = dp.download_data(ticker_list, start_date, end_date, time_interval)
     data = dp.clean_data(data)

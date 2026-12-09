@@ -206,6 +206,7 @@ class StockPortfolioEnv(gym.Env):
         seed=None,
         options=None,
     ):
+        super().reset(seed=seed)
         self.asset_memory = [self.initial_amount]
         self.day = 0
         self.data = self.df.loc[self.day, :]

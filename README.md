@@ -11,7 +11,7 @@
 [![Downloads](https://static.pepy.tech/badge/finrl)](https://pepy.tech/project/finrl)
 [![Downloads](https://static.pepy.tech/badge/finrl/week)](https://pepy.tech/project/finrl)
 [![Join Discord](https://img.shields.io/badge/Discord-Join-blue)](https://discord.gg/trsr8SXpW5)
-[![Python 3.6](https://img.shields.io/badge/python-3.6-blue.svg)](https://www.python.org/downloads/release/python-360/)
+[![Python 3.10](https://img.shields.io/badge/python-3.10-blue.svg)](https://www.python.org/downloads/release/python-3100/)
 [![PyPI](https://img.shields.io/pypi/v/finrl.svg)](https://pypi.org/project/finrl/)
 [![Documentation Status](https://readthedocs.org/projects/finrl/badge/?version=latest)](https://finrl.readthedocs.io/en/latest/?badge=latest)
 ![License](https://img.shields.io/github/license/AI4Finance-Foundation/finrl.svg?color=brightgreen)
@@ -132,6 +132,10 @@ source venv/bin/activate
 ### Step 3: Install FinRL
 
 ```bash
+# recommended: resolve and install from uv.lock
+uv sync
+
+# or with pip
 pip install -e .
 ```
 

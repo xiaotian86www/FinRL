@@ -390,6 +390,7 @@ class StockTradingEnv(gym.Env):
         seed=None,
         options=None,
     ):
+        super().reset(seed=seed)
         # initiate state
         self.day = 0
         self.data = self.df.loc[self.day, :]

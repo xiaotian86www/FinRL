@@ -40,13 +40,13 @@ Step 3: Create a Conda Environment
 .. code-block:: bash
 
     cd ~/ai4finance
-    conda create --name ai4finance python=3.8
+    conda create --name ai4finance python=3.10
     conda activate ai4finance
 
     cd FinRL
-    pip install -r requirements.txt
+    uv sync
 
-Install ElegantRL using requirements.txt, or open ElegantRL/setup.py in a text editor and pip install anything you can find: gym, matplotlib, numpy, pybullet, torch, opencv-python, and box2d-py.
+FinRL's Python dependencies are declared in pyproject.toml and pinned in uv.lock; uv sync installs the project in editable mode together with the development tools. If uv is unavailable, pip install -r requirements.txt remains supported.
 
 
 Step 4: Configure a PyCharm Project

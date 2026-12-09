@@ -6,7 +6,7 @@ import datetime
 import threading
 import time
 
-import gym
+import gymnasium as gym
 import numpy as np
 import pandas as pd
 import torch
@@ -483,7 +483,14 @@ class StockEnvEmpty(gym.Env):
         seed=None,
         options=None,
     ):
-        return
+        super().reset(seed=seed)
+        return np.zeros(self.state_dim, dtype=np.float32), {}
 
     def step(self, actions):
-        return
+        return (
+            np.zeros(self.state_dim, dtype=np.float32),
+            0.0,
+            False,
+            False,
+            {},
+        )

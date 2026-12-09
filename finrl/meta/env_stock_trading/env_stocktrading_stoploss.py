@@ -137,6 +137,7 @@ class StockTradingEnvStopLoss(gym.Env):
         options=None,
     ):
         self.seed(seed)
+        super().reset(seed=seed)
         self.sum_trades = 0
         self.actual_num_trades = 0
         self.closing_diff_avg_buy = np.zeros(len(self.assets))
