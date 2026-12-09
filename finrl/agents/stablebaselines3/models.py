@@ -183,9 +183,19 @@ class DRLAgent:
         # state_memory=[] #add memory pool to store states
 
         test_env.reset()
-        max_steps = len(environment.df.index.unique()) - 1
+        n_steps = environment.n_dates
 
-        for i in range(len(environment.df.index.unique())):
+        if n_steps == 1:
+            # A single-date episode terminates on the first step, where
+            # DummyVecEnv has already reset the env; keep the initial memory.
+            return (
+                test_env.env_method(method_name="save_asset_memory")[0],
+                test_env.env_method(method_name="save_action_memory")[0],
+            )
+
+        max_steps = n_steps - 1
+
+        for i in range(n_steps):
             action, _states = model.predict(test_obs, deterministic=deterministic)
             # account_memory = test_env.env_method(method_name="save_asset_memory")
             # actions_memory = test_env.env_method(method_name="save_action_memory")

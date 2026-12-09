@@ -410,6 +410,10 @@ def main():
             # self.reset()
             self._seed()
 
+        @property
+        def n_dates(self):
+            return len(self.df.index.unique())
+
         def _sell_stock(self, index, action):
             def _do_sell_normal():
                 if self.state[index + 1] > 0:

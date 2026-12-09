@@ -121,6 +121,10 @@ class StockTradingEnvStopLoss(gym.Env):
             ]
             print("data cached!")
 
+    @property
+    def n_dates(self):
+        return len(self.dates)
+
     def seed(self, seed=None):
         if seed is None:
             seed = int(round(time.time() * 1000))

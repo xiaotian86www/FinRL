@@ -187,7 +187,6 @@ FinRL
 │   ├── meta
 │   	├── data_processors
 │   	├── env_cryptocurrency_trading
-│   	├── env_portfolio_allocation
 │   	├── env_stock_trading
 │   	├── preprocessor
 │   	├── data_processor.py
